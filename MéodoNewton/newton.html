@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Método de Newton–Raphson | Calculadora Profesional</title>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11.11.0/lib/browser/math.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  
+  <style>
+    /* 🎨 NUEVO TEMA ELEGANTE (AZUL Y ÁMBAR) */
+    :root {
+      --bg: #f8f9fa;           /* Fondo gris muy claro */
+      --card: #ffffff;         /* Tarjetas blancas */
+      --pri: #003865;           /* Azul primario corporativo */
+      --accent: #F8A900;       /* Ámbar/dorado como acento */
+      --text: #212529;         /* Texto principal (casi negro) */
+      --muted: #6c757d;        /* Texto secundario (gris) */
+      --border: #dee2e6;       /* Bordes suaves */
+      --radius: 12px;          /* Bordes redondeados */
+      --shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0; background-color: var(--bg); color: var(--text);
+    }
+    .wrap {
+      max-width: 900px; /* Ancho ideal para una sola columna */
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    #logo-placeholder {
+  width: 180px;   /* más ancho */
+  height: 100px;  /* más alto */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px; /* bordes curvos */
+  overflow: hidden; /* evita que se salga */
+  background: #003865; /* opcional: color primario de fondo */
+  padding: 10px; /* respiro interno */
+}
+
+#logo-placeholder img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+    h1 { margin: 0; font-size: 26px; color: var(--pri); }
+    p.lead { margin: 4px 0 0; color: var(--muted); }
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 24px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      margin-bottom: 24px; /* Espacio entre tarjetas */
+    }
+    label {
+      display: block; margin-bottom: 8px; font-size: 14px;
+      font-weight: 600; color: var(--muted);
+    }
+    input, select {
+      width: 100%; padding: 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 15px; transition: all 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none; border-color: var(--pri);
+      box-shadow: 0 0 0 3px rgba(0, 56, 101, 0.1);
+    }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .input-group { display: flex; }
+    .input-group input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .input-group select { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; width: auto; }
+
+    .symbol-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .symbol-btn {
+      background-color: #f8f9fa; border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 12px; font-family: monospace; font-size: 14px; cursor: pointer;
+      color: var(--muted); transition: all 0.2s;
+    }
+    .symbol-btn:hover { background-color: #e9ecef; border-color: #ced4da; }
+    
+    .controls { display: flex; gap: 12px; margin-top: 20px; }
+    button {
+      background: var(--pri); border: none; padding: 12px 20px; border-radius: 8px;
+      color: white; font-weight: 600; cursor: pointer; font-size: 15px;
+      transition: all 0.2s;
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0, 56, 101, 0.2); }
+    button.ghost { 
+      background: transparent; border: 2px solid var(--accent); color: var(--accent);
+      font-weight: bold;
+    }
+    button.ghost:hover { background-color: rgba(248, 169, 0, 0.05); box-shadow: none; }
+    
+    .output-log {
+      margin-top: 16px; padding: 14px; border-radius: 8px; background: #f8f9fa;
+      border: 1px solid var(--border); font-size: 14px; line-height: 1.6; transition: all 0.3s;
+    }
+    .output-log.error { background-color: #fff5f5; border-color: #fecaca; color: #991b1b; }
+    .output-log code {
+      background-color: #e9ecef; padding: 3px 6px; border-radius: 4px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    
+    .table-container { max-height: 500px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius);}
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px 15px; text-align: right; border-bottom: 1px solid var(--border);
+      font-size: 14px; font-family: monospace; white-space: nowrap;
+    }
+    thead th {
+      font-weight: 600; text-align: center; background-color: #f8f9fa;
+      position: sticky; top: 0;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    #grafico-container { height: 400px; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Método de Newton-Raphson</h1>
+        <p class="lead">Métodos Numéricos - Joel Chavarri 2025-2</p>
+      </div>
+      <div id="logo-placeholder">
+        <img src="CYA+O.png" alt="Logo CYA+O">
+      </div>
+          </header>
+
+    <section class="card">
+      <label for="expr">1) Introduce la función f(x)</label>
+      <input type="text" id="expr" placeholder="Ej: x^3 - 2*x - 5" value="exp(-x) - x" />
+      <div class="symbol-buttons">
+        <button class="symbol-btn" data-insert="^">xʸ</button>
+        <button class="symbol-btn" data-insert="sqrt()">√</button>
+        <button class="symbol-btn" data-insert="sin()">sin</button>
+        <button class="symbol-btn" data-insert="cos()">cos</button>
+        <button class="symbol-btn" data-insert="tan()">tan</button>
+        <button class="symbol-btn" data-insert="log()">ln</button>
+        <button class="symbol-btn" data-insert="exp()">eˣ</button>
+        <button class="symbol-btn" data-insert="pi">π</button>
+      </div>
+      <div style="margin-top: 6px; font-size: 13px; color: var(--muted);">
+          Derivada f'(x): <code id="df_expr" style="font-weight: bold; color: var(--text); font-size: 14px;"></code>
+      </div>
+      <div style="height:18px"></div>
+      <div class="row">
+        <div>
+          <label for="x0">2) Valor inicial (x₀)</label>
+          <input type="number" id="x0" value="0" step="any" />
+        </div>
+        <div>
+          <label for="tol">3) Tolerancia</label>
+          <div class="input-group">
+            <input type="number" id="tol" value="0.001" step="any" />
+            <select id="tolType">
+              <option value="percent">Porcentual (%)</option>
+              <option value="absolute">Absoluto (ε)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="maxit">Máx. iteraciones</label>
+          <input type="number" id="maxit" value="50" />
+        </div>
+      </div>
+      <div class="controls">
+        <button id="runBtn">🚀 Calcular Raíz</button>
+        <button id="resetBtn" class="ghost">Limpiar</button>
+      </div>
+    </section>
+
+    <section class="card" id="results-card" style="display: none;">
+      <label>Resultados del Cálculo</label>
+      <div id="output" class="output-log"></div>
+      <h3 style="margin: 24px 0 12px 0; color: var(--pri);">Tabla de Iteraciones</h3>
+      <div id="tableContainer" class="table-container"></div>
+    </section>
+
+    <section class="card" id="graph-card" style="display: none;">
+      <h3 style="margin: 0 0 16px 0; color: var(--pri);">Gráfico y Puntos de Iteración</h3>
+      <div id="grafico-container"></div>
+      <div class="hint">Tip: Puedes mover el zoom y panear el gráfico con el mouse.</div>
+    </section>
+
+  </div>
+
+<script>
+  // --- SELECTORES Y LÓGICA ---
+  const $ = (selector) => document.getElementById(selector);
+  // ... (resto del código JS sin cambios)
+  const exprInput = $('expr');
+  const x0Input = $('x0');
+  const tolInput = $('tol');
+  const tolTypeSelect = $('tolType');
+  const maxitInput = $('maxit');
+  const outputDiv = $('output');
+  const dfExprSpan = $('df_expr');
+  const tableContainer = $('tableContainer');
+  const graficoDiv = $('grafico-container');
+  const resultsCard = $('results-card');
+  const graphCard = $('graph-card');
+
+  // --- FUNCIÓN PARA FORMATEAR NÚMEROS CON ALTA PRECISIÓN ---
+  const formatNumber = (num) => {
+    if (typeof num !== 'number' || !Number.isFinite(num)) return num.toString();
+    const absNum = Math.abs(num);
+    if (absNum > 1e6 || (absNum < 1e-6 && absNum !== 0)) {
+      return num.toExponential(8);
+    }
+    return num.toPrecision(12).replace(/(\.[0-9]*[1-9])0+$|\.0+$/, '$1');
+  };
+
+  // --- LÓGICA DEL MÉTODO DE NEWTON-RAPHSON ---
+  function newtonRaphson(f, df, x0, tol, tolType, maxit) {
+    const iterations = [];
+    let x = x0;
+    let prevX;
+    for (let k = 0; k < maxit; k++) {
+      const scope = { x: x };
+      const fx = f.evaluate(scope);
+      const dfx = df.evaluate(scope);
+      let error = '---';
+      if (k > 0) {
+        if (tolType === 'percent') {
+          error = Math.abs(x) > 1e-9 ? Math.abs((x - prevX) / x) * 100 : Math.abs(x - prevX);
+        } else {
+          error = Math.abs(x - prevX);
+        }
+      }
+      iterations.push({ iter: k, x, fx, dfx, error });
+      if (typeof error === 'number' && error < tol) {
+        return { success: true, root: x, iterations, message: `Convergencia por error < ${tol}${tolType === 'percent' ? '%' : ''} en ${k} iteraciones.` };
+      }
+      if (dfx === 0 || !Number.isFinite(dfx)) {
+        return { success: false, root: x, iterations, message: "🚨 Error: La derivada es cero. El método no puede continuar." };
+      }
+      prevX = x;
+      x = x - (fx / dfx);
+    }
+    return { success: false, root: x, iterations, message: `No se alcanzó convergencia en ${maxit} iteraciones.` };
+  }
+
+  // --- FUNCIONES DE RENDERIZADO ---
+  function renderResults(result) {
+    const { success, root, message, iterations } = result;
+    const tolType = tolTypeSelect.value;
+    resultsCard.style.display = 'block'; // Muestra la tarjeta de resultados
+
+    outputDiv.innerHTML = `<strong>${success ? '✅ Convergencia alcanzada' : '❌ No se pudo converger'}</strong><br>
+                           ${message}<br>
+                           Raíz aproximada: <code>${formatNumber(root)}</code>`;
+    outputDiv.classList.toggle('error', message.includes('Error:'));
+    
+    // TABLA MEJORADA CON f'(xk)
+    let tableHTML = `<table>
+      <thead><tr><th>k</th><th>x_k</th><th>f(x_k)</th><th>f'(x_k)</th><th>Error Aprox.</th></tr></thead>
+      <tbody>`;
+    
+    iterations.forEach(it => {
+      const errorStr = (typeof it.error === 'number')
+        ? `${formatNumber(it.error)}${tolType === 'percent' ? '%' : ''}`
+        : '---';
+      tableHTML += `<tr>
+        <td style="text-align:center">${it.iter}</td>
+        <td>${formatNumber(it.x)}</td>
+        <td>${formatNumber(it.fx)}</td>
+        <td>${formatNumber(it.dfx)}</td>
+        <td>${errorStr}</td>
+      </tr>`;
+    });
+    tableHTML += `</tbody></table>`;
+    tableContainer.innerHTML = tableHTML;
+  }
+  
+  // --- FUNCIÓN DE GRÁFICO CON PLOTLY.JS Y NUEVOS COLORES ---
+  function plotFunction(f, iterations) {
+    const points = iterations.map(it => it.x).filter(Number.isFinite);
+    if (points.length === 0) {
+        graphCard.style.display = 'none';
+        return;
+    }
+    graphCard.style.display = 'block'; // Muestra la tarjeta del gráfico
+
+    let xMin = Math.min(...points);
+    let xMax = Math.max(...points);
+    const range = xMax - xMin;
+    xMin -= range * 0.2 + 1; // Añade un margen
+    xMax += range * 0.2 + 1;
+    if (xMin === xMax) { xMin -= 2; xMax += 2; }
+
+    const xs = [], ys = [];
+    const step = (xMax - xMin) / 300;
+    for (let x = xMin; x <= xMax; x += step) {
+      xs.push(x);
+      try { ys.push(f.evaluate({ x })); } catch { ys.push(NaN); }
+    }
+
+    const traceFunc = {
+      x: xs, y: ys, type: 'scatter', mode: 'lines',
+      name: 'f(x)', line: { color: 'var(--pri)', width: 3 }
+    };
+    
+    const tracePoints = {
+      x: iterations.map(it => it.x), y: iterations.map(it => it.fx),
+      type: 'scatter', mode: 'markers', name: 'Iteraciones',
+      marker: { color: 'var(--accent)', size: 9, symbol: 'diamond', line: { color: '#fff', width: 1 } }
+    };
+
+    const layout = {
+      margin: { l: 50, r: 20, t: 20, b: 40 },
+      xaxis: { title: 'x', zeroline: true, zerolinecolor: '#ccc', gridcolor: '#f1f1f1' },
+      yaxis: { title: 'f(x)', zeroline: true, zerolinecolor: '#ccc', gridcolor: '#f1f1f1' },
+      showlegend: false,
+      plot_bgcolor: 'var(--card)', paper_bgcolor: 'var(--card)', font: { color: 'var(--text)' }
+    };
+    
+    Plotly.newPlot(graficoDiv, [traceFunc, tracePoints], layout, { responsive: true, displaylogo: false });
+  }
+
+  // --- FUNCIÓN PRINCIPAL Y MANEJO DE EVENTOS ---
+  function runCalculation() {
+    const expr = exprInput.value.trim();
+    if (!expr) {
+      resultsCard.style.display = 'block';
+      outputDiv.textContent = 'Por favor, introduce una función.';
+      dfExprSpan.textContent = 'N/A';
+      return;
+    }
+    try {
+      const fNode = math.parse(expr);
+      const dfNode = math.derivative(fNode, 'x');
+      dfExprSpan.textContent = dfNode.toString();
+      const f = fNode.compile();
+      const df = dfNode.compile();
+      const x0 = parseFloat(x0Input.value);
+      const tol = parseFloat(tolInput.value);
+      const tolType = tolTypeSelect.value;
+      const maxit = parseInt(maxitInput.value, 10);
+      if (isNaN(x0) || isNaN(tol) || isNaN(maxit)) {
+        throw new Error("Los valores de entrada (x₀, ε, iteraciones) deben ser números válidos.");
+      }
+      const result = newtonRaphson(f, df, x0, tol, tolType, maxit);
+      renderResults(result);
+      plotFunction(f, result.iterations);
+    } catch (e) {
+      resultsCard.style.display = 'block';
+      graphCard.style.display = 'none';
+      outputDiv.textContent = `Error de sintaxis: ${e.message}`;
+      outputDiv.classList.add('error');
+      dfExprSpan.textContent = 'Inválida';
+      tableContainer.innerHTML = '';
+    }
+  }
+
+  function reset() {
+    exprInput.value = 'exp(-x) - x';
+    x0Input.value = '0';
+    tolInput.value = '0.001';
+    tolTypeSelect.value = 'percent';
+    maxitInput.value = '50';
+    resultsCard.style.display = 'none';
+    graphCard.style.display = 'none';
+    updateDerivative();
+  }
+
+  function insertAtCursor(text) {
+    const start = exprInput.selectionStart;
+    const end = exprInput.selectionEnd;
+    exprInput.value = exprInput.value.substring(0, start) + text + exprInput.value.substring(end);
+    exprInput.focus();
+    const newPos = start + text.length - (text.endsWith(')') ? 1 : 0);
+    exprInput.setSelectionRange(newPos, newPos);
+    updateDerivative();
+  }
+  
+  function updateDerivative() {
+    try {
+      const node = math.parse(exprInput.value);
+      dfExprSpan.textContent = math.derivative(node, 'x').toString();
+    } catch (e) {
+      dfExprSpan.textContent = '...';
+    }
+  }
+
+  // Asignar eventos
+  $('runBtn').addEventListener('click', runCalculation);
+  $('resetBtn').addEventListener('click', reset);
+  exprInput.addEventListener('input', updateDerivative);
+  document.querySelectorAll('.symbol-btn').forEach(btn => {
+    btn.addEventListener('click', () => insertAtCursor(btn.dataset.insert));
+  });
+
+  // Ejecutar al cargar la página
+  window.addEventListener('load', () => {
+    updateDerivative();
+    // No ejecutar cálculo al inicio para una interfaz más limpia.
+  });
+</script>
+</body>
+</html>

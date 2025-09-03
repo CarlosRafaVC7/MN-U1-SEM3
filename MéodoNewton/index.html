@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEM 3 - MÉTODOS NUMÉRICOS</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f4f4;
+            color: #003865;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            background-color: #003865;
+            color: white;
+            padding: 30px 0;
+            text-align: center;
+        }
+
+        header img {
+            height: 120px; /* 🔥 más grande */
+            display: block;
+            margin: 0 auto 15px auto;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        main {
+            margin-top: 50px;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background-color: #003865;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #F8A900;
+            color: #003865;
+            transform: scale(1.05);
+        }
+
+        footer {
+            margin-top: 40px;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="CYA+O.png" alt="Logo">
+        <h1>SEM 3 - MÉTODOS NUMÉRICOS</h1>
+    </header>
+
+    <main>
+        <button class="btn" onclick="location.href='puntofijo.html'">Método de Punto Fijo</button>
+        <button class="btn" onclick="location.href='newton.html'">Método de Newton</button>
+        <button class="btn" onclick="location.href='secante.html'">Método de la Secante</button>
+    </main>
+    <div class="mt-8 bg-white p-6 md:p-8 rounded-2xl shadow-lg text-center">
+        <h2 class="text-2xl font-bold text-[#003865] mb-4">Código Fuente</h2>
+        <a id="githubLink" href="https://github.com/CarlosRafaVC7/MN-U1-SEM3.git" target="_blank" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg inline-flex items-center hover:bg-gray-300 transition">
+            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 0C4.477 0 0 4.484 0 10.017c0 4.414 2.864 8.163 6.837 9.498.499.091.679-.217.679-.481 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.004.07 1.531 1.027 1.531 1.027.892 1.529 2.341 1.088 2.91.83.091-.64.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.942 0-1.092.39-1.983 1.029-2.678-.103-.253-.446-1.268.098-2.645 0 0 .84-.27 2.75 1.022.798-.222 1.635-.333 2.47-.337.835.004 1.672.115 2.47.337 1.909-1.292 2.747-1.022 2.747-1.022.546 1.377.203 2.392.099 2.645.64.695 1.028 1.586 1.028 2.678 0 3.84-2.339 4.686-4.566 4.935.359.31.678.921.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .264.18.573.682.484C17.149 18.17 20 14.42 20 10.017c0-5.533-4.484-10.017-10-10.017z" clip-rule="evenodd" />
+            </svg>
+            Visitar GitHub
+        </a>
+    </div>
+    <footer>
+         2025-2 Métodos Numéricos
+    </footer>
+    <script src="https://cdn.tailwindcss.com"></script>
+</body>
+</html>

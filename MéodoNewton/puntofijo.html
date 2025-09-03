@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora del Método de Punto Fijo</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mathjs/lib/browser/math.js"></script>
+    
+    <style>
+        /* Estilo para el cuerpo de la página: fuente suave y fondo degradado */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to right, #f0f4f8, #d9e2ec);
+        }
+        /* Estilo para el contenedor de resultados: mejora la legibilidad */
+        .result-box {
+            background-color: #f8fafc; /* Slate 50 */
+        }
+        /* Estilo para el encabezado con los colores primario y secundario */
+        .header-title {
+            color: #003865;
+        }
+        .header-subtitle {
+            color: #F8A900;
+        }
+        /* Estilo para los botones de cálculo */
+        .calc-button {
+            background-color: #003865;
+        }
+        .calc-button:hover {
+            background-color: rgba(0, 56, 101, 0.9);
+        }
+        .calc-button:focus {
+            box-shadow: 0 0 0 4px rgba(248, 169, 0, 0.5);
+        }
+        /* Estilo para los campos de entrada */
+        .input-field:focus {
+            ring-color: #F8A900;
+            border-color: #F8A900;
+        }
+        /* Estilo para los resultados resaltados */
+        .result-highlight {
+            background-color: #f2e7c9;
+            color: #936900;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+
+        <header class="flex items-center justify-center mb-8">
+            <div class="flex-shrink-0 mr-4">
+                <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-sm">
+                    Logo
+                </div>
+            </div>
+            <div class="text-center">
+                <h1 class="text-4xl font-bold header-title">Método de Punto Fijo</h1>
+                <p class="text-lg header-subtitle mt-2">Calculadora Numérica</p>
+            </div>
+        </header>
+
+        <div id="messageBox" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-md shadow-md">
+            <p id="messageText"></p>
+        </div>
+
+        <div id="calculadoraPuntoFijo">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h2 class="text-2xl font-bold header-title mb-6">Parámetros del Método</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label for="funcion" class="block text-sm font-medium text-gray-700 mb-1">Función g(x)</label>
+                        <input type="text" id="funcion" placeholder="Ej: cos(x)" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                    </div>
+                    <div>
+                        <label for="x0" class="block text-sm font-medium text-gray-700 mb-1">Valor inicial (x₀)</label>
+                        <input type="number" id="x0" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                    </div>
+                    <div>
+                        <label for="tolerancia" class="block text-sm font-medium text-gray-700 mb-1">Tolerancia (ε)</label>
+                        <input type="number" id="tolerancia" step="any" value="0.0001" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                    </div>
+                    <div>
+                        <label for="maxIteraciones" class="block text-sm font-medium text-gray-700 mb-1">N° Máximo de Iteraciones</label>
+                        <input type="number" id="maxIteraciones" step="1" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button onclick="calcularPuntoFijo()" class="calc-button text-white font-bold py-3 px-8 rounded-lg hover:bg-opacity-90 focus:outline-none focus:ring-4 transition-transform transform hover:scale-105 shadow-md">
+                        Calcular Punto Fijo
+                    </button>
+                </div>
+
+                <div id="resultadosPuntoFijo" class="mt-8 result-box p-6 rounded-lg border border-gray-200 hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SECCIÓN DE LÓGICA DE LA INTERFAZ (UI) ---
+
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+
+        function showMessage(message) {
+            messageText.textContent = message;
+            messageBox.classList.remove('hidden');
+        }
+        
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+
+        // --- SECCIÓN DE LÓGICA DE CÁLCULO DEL MÉTODO DE PUNTO FIJO ---
+
+        function calcularPuntoFijo() {
+            hideMessage();
+            document.getElementById('resultadosPuntoFijo').classList.add('hidden');
+
+            const funcionStr = document.getElementById("funcion").value;
+            const x0 = parseFloat(document.getElementById("x0").value);
+            const tolerancia = parseFloat(document.getElementById("tolerancia").value);
+            const maxIteraciones = parseInt(document.getElementById("maxIteraciones").value);
+
+            // Validación de entradas
+            if (!funcionStr || isNaN(x0) || isNaN(tolerancia) || isNaN(maxIteraciones)) {
+                showMessage("Por favor, ingrese todos los parámetros correctamente.");
+                return;
+            }
+            if (tolerancia <= 0 || maxIteraciones <= 0) {
+                showMessage("La tolerancia y el número de iteraciones deben ser mayores que cero.");
+                return;
+            }
+
+            let g;
+            try {
+                g = math.compile(funcionStr);
+            } catch (e) {
+                showMessage("Error en la sintaxis de la función. Por favor, revise la expresión.");
+                return;
+            }
+
+            let resultadosHTML = `
+                <h3 class="text-xl font-bold mb-4 text-gray-700">Resultados</h3>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="py-2 px-4 border-b border-gray-300">k</th>
+                            <th class="py-2 px-4 border-b border-gray-300">xₖ</th>
+                            <th class="py-2 px-4 border-b border-gray-300">|xₖ - xₖ₋₁|</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            let xAnterior = x0;
+            let iteracion = 0;
+            let error = Infinity;
+            let solucionEncontrada = false;
+
+            while (iteracion < maxIteraciones && error > tolerancia) {
+                try {
+                    const xActual = g.evaluate({ x: xAnterior });
+                    error = Math.abs(xActual - xAnterior);
+
+                    resultadosHTML += `
+                        <tr class="${iteracion % 2 === 0 ? 'bg-gray-50' : ''}">
+                            <td class="py-2 px-4 border-b border-gray-200">${iteracion + 1}</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${xActual.toFixed(8)}</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${error.toFixed(8)}</td>
+                        </tr>
+                    `;
+
+                    xAnterior = xActual;
+                    iteracion++;
+
+                    if (error <= tolerancia) {
+                        solucionEncontrada = true;
+                    }
+                } catch (e) {
+                    showMessage("Error al evaluar la función. Puede que la función no esté definida para el valor actual de x.");
+                    return;
+                }
+            }
+            
+            resultadosHTML += `</tbody></table>`;
+            
+            const resultadosDiv = document.getElementById("resultadosPuntoFijo");
+            resultadosDiv.innerHTML = resultadosHTML;
+
+            if (solucionEncontrada) {
+                resultadosDiv.innerHTML += `
+                    <div class="mt-4 p-4 rounded-lg result-highlight">
+                        <p><strong>Solución aproximada encontrada:</strong> x ≈ ${xAnterior.toFixed(8)}</p>
+                        <p><strong>Iteraciones:</strong> ${iteracion}</p>
+                        <p><strong>Error final:</strong> ${error.toFixed(8)}</p>
+                    </div>
+                `;
+            } else {
+                resultadosDiv.innerHTML += `
+                    <div class="mt-4 p-4 rounded-lg bg-red-100 text-red-700">
+                        <p><strong>El método no convergió</strong> después de ${maxIteraciones} iteraciones. Intente con un valor inicial diferente o una función g(x) que satisfaga el criterio de convergencia.</p>
+                    </div>
+                `;
+            }
+
+            resultadosDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
