@@ -115,6 +115,17 @@
 
     #grafico-container { height: 400px; }
     .hint { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+    
+    /* Nuevos estilos para la reorganización */
+    .tol-group {
+      grid-column: span 2;
+    }
+    .bottom-group {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
   </style>
 </head>
 <body>
@@ -135,6 +146,7 @@
       <div class="symbol-buttons">
         <button class="symbol-btn" data-insert="^">xʸ</button>
         <button class="symbol-btn" data-insert="sqrt()">√</button>
+        <button class="symbol-btn" data-insert="cbrt()">∛</button>
         <button class="symbol-btn" data-insert="sin()">sin</button>
         <button class="symbol-btn" data-insert="cos()">cos</button>
         <button class="symbol-btn" data-insert="tan()">tan</button>
@@ -153,20 +165,34 @@
           <input type="number" id="x1" value="1" step="any" />
         </div>
       </div>
-       <div class="row" style="margin-top: 16px;">
-        <div>
+      <div class="row" style="margin-top: 16px;">
+        <div class="tol-group">
           <label for="tol">4) Tolerancia</label>
           <div class="input-group">
             <input type="number" id="tol" value="0.01" step="any" />
             <select id="tolType">
-              <option value="percent">Porcentual (%)</option>
+              <option value="relativo_porcentual">Relativo Porcentual (%)</option>
+              <option value="relativo_simple">Relativo</option>
               <option value="absolute">Absoluto (ε)</option>
             </select>
           </div>
         </div>
-        <div>
-          <label for="maxIter">Máx. iteraciones</label>
-          <input type="number" id="maxIter" value="50" />
+        <div class="bottom-group">
+          <div>
+            <label for="maxIter">Máx. iteraciones</label>
+            <input type="number" id="maxIter" value="50" />
+          </div>
+          <div>
+            <label for="decimales">Decimales a mostrar</label>
+            <select id="decimales">
+              <option value="2">2 decimales</option>
+              <option value="4" selected>4 decimales</option>
+              <option value="6">6 decimales</option>
+              <option value="8">8 decimales</option>
+              <option value="9">9 decimales</option>
+              <option value="10">10 decimales</option>
+            </select>
+          </div>
         </div>
       </div>
       <div class="controls">
@@ -199,20 +225,29 @@
   const tolInput = $('tol');
   const tolTypeSelect = $('tolType');
   const maxitInput = $('maxIter');
+  const decimalesSelect = $('decimales');
   const outputDiv = $('output');
   const tableContainer = $('tableContainer');
   const graficoDiv = $('grafico-container');
   const resultsCard = $('results-card');
   const graphCard = $('graph-card');
 
-  // --- FUNCIÓN PARA FORMATEAR NÚMEROS CON ALTA PRECISIÓN ---
+  // --- FUNCIÓN PARA FORMATEAR NÚMEROS CON LA PRECISIÓN SELECCIONADA ---
   const formatNumber = (num) => {
     if (typeof num !== 'number' || !Number.isFinite(num)) return num.toString();
+    
+    const decimales = parseInt(decimalesSelect.value, 10);
     const absNum = Math.abs(num);
+    
     if (absNum > 1e6 || (absNum < 1e-6 && absNum !== 0)) {
-      return num.toExponential(8);
+      return num.toExponential(decimales);
     }
-    return num.toPrecision(12).replace(/(\.[0-9]*[1-9])0+$|\.0+$/, '$1');
+    
+    // Redondear al número de decimales seleccionado
+    const factor = Math.pow(10, decimales);
+    const rounded = Math.round(num * factor) / factor;
+    
+    return rounded.toFixed(decimales);
   };
 
   // --- LÓGICA DEL MÉTODO DE LA SECANTE ---
@@ -232,16 +267,22 @@
       const nextX = currentX - f_current * (currentX - prevX) / (f_current - f_prev);
       
       let error = '---';
-      if (tolType === 'percent') {
-        error = Math.abs(nextX) > 1e-9 ? Math.abs((nextX - currentX) / nextX) * 100 : Math.abs(nextX - currentX);
-      } else {
-        error = Math.abs(nextX - currentX);
+      if (i > 0) {
+        if (tolType === 'relativo_porcentual') {
+          error = Math.abs(nextX) > 1e-9 ? Math.abs((nextX - currentX) / nextX) * 100 : Math.abs(nextX - currentX);
+        } else if (tolType === 'relativo_simple') {
+          error = Math.abs(nextX) > 1e-9 ? Math.abs((nextX - currentX) / nextX) : Math.abs(nextX - currentX);
+        } else { // absolute
+          error = Math.abs(nextX - currentX);
+        }
       }
 
       iterations.push({ iter: i + 1, x_prev: prevX, x_current: currentX, fx_prev: f_prev, fx_current: f_current, x_next: nextX, error });
       
-      if (error < tol) {
-        return { success: true, root: nextX, iterations, message: `Convergencia por error < ${tol}${tolType === 'percent' ? '%' : ''} en ${i + 1} iteraciones.` };
+      if (typeof error === 'number' && 
+          ((tolType === 'absolute' && error < tol) || 
+           ((tolType === 'relativo_simple' || tolType === 'relativo_porcentual') && error < tol))) {
+        return { success: true, root: nextX, iterations, message: `Convergencia por error < ${tol}${tolType === 'relativo_porcentual' ? '%' : ''} en ${i + 1} iteraciones.` };
       }
       
       prevX = currentX;
@@ -266,9 +307,17 @@
       <tbody>`;
     
     iterations.forEach(it => {
-      const errorStr = (typeof it.error === 'number')
-        ? `${formatNumber(it.error)}${tolType === 'percent' ? '%' : ''}`
-        : '---';
+      let errorStr = '---';
+      if (typeof it.error === 'number') {
+        if (tolType === 'relativo_porcentual') {
+          errorStr = `${formatNumber(it.error)}%`;
+        } else if (tolType === 'relativo_simple') {
+          errorStr = formatNumber(it.error);
+        } else { // absolute
+          errorStr = formatNumber(it.error);
+        }
+      }
+      
       tableHTML += `<tr>
         <td style="text-align:center">${it.iter}</td>
         <td>${formatNumber(it.x_prev)}</td>
@@ -368,8 +417,9 @@
     x0Input.value = '0';
     x1Input.value = '1';
     tolInput.value = '0.01';
-    tolTypeSelect.value = 'percent';
+    tolTypeSelect.value = 'relativo_porcentual';
     maxitInput.value = '50';
+    decimalesSelect.value = '4';
     resultsCard.style.display = 'none';
     graphCard.style.display = 'none';
   }

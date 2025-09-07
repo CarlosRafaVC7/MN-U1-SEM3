@@ -1,66 +1,48 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora del Método de Punto Fijo</title>
-    
+    <title>Método de Punto Fijo (Inteligente)</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/mathjs/lib/browser/math.js"></script>
-    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.9.1/math.js"></script>
+
     <style>
-        /* Estilo para el cuerpo de la página: fuente suave y fondo degradado */
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(to right, #f0f4f8, #d9e2ec);
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(to right, #f0f4f8, #d9e2ec); }
+        .result-box { background-color: #f8fafc; }
+        .header-title { color: #003865; }
+        .header-subtitle { color: #F8A900; }
+        .calc-button { background-color: #003865; }
+        .calc-button:hover { background-color: rgba(0, 56, 101, 0.9); }
+        .result-highlight { background-color: #f2e7c9; color: #936900; }
+        .table-container { max-height: 400px; overflow-y: auto; }
+        .symbol-button { background-color: #e2e8f0; color: #4a5568; font-weight: bold; transition: all 0.2s; }
+        .symbol-button:hover { background-color: #cbd5e1; transform: scale(1.05); }
+        .example-button { background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; transition: all 0.2s; }
+        .example-button:hover { background-color: #FDE68A; }
+        
+        /* Nuevos estilos para la reorganización */
+        .tol-group {
+            grid-column: span 2;
         }
-        /* Estilo para el contenedor de resultados: mejora la legibilidad */
-        .result-box {
-            background-color: #f8fafc; /* Slate 50 */
-        }
-        /* Estilo para el encabezado con los colores primario y secundario */
-        .header-title {
-            color: #003865;
-        }
-        .header-subtitle {
-            color: #F8A900;
-        }
-        /* Estilo para los botones de cálculo */
-        .calc-button {
-            background-color: #003865;
-        }
-        .calc-button:hover {
-            background-color: rgba(0, 56, 101, 0.9);
-        }
-        .calc-button:focus {
-            box-shadow: 0 0 0 4px rgba(248, 169, 0, 0.5);
-        }
-        /* Estilo para los campos de entrada */
-        .input-field:focus {
-            ring-color: #F8A900;
-            border-color: #F8A900;
-        }
-        /* Estilo para los resultados resaltados */
-        .result-highlight {
-            background-color: #f2e7c9;
-            color: #936900;
+        .bottom-group {
+            grid-column: span 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
         }
     </style>
 </head>
+
 <body class="text-gray-800">
 
     <div class="container mx-auto p-4 md:p-8 max-w-4xl">
-
         <header class="flex items-center justify-center mb-8">
-            <div class="flex-shrink-0 mr-4">
-                <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-sm">
-                    Logo
-                </div>
-            </div>
             <div class="text-center">
-                <h1 class="text-4xl font-bold header-title">Método de Punto Fijo</h1>
-                <p class="text-lg header-subtitle mt-2">Calculadora Numérica</p>
+                <h1 class="text-4xl font-bold header-title">Método de Punto Fijo 🧠</h1>
+                <p class="text-lg header-subtitle mt-2">Con Verificación de Convergencia</p>
             </div>
         </header>
 
@@ -71,146 +53,324 @@
         <div id="calculadoraPuntoFijo">
             <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
                 <h2 class="text-2xl font-bold header-title mb-6">Parámetros del Método</h2>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div>
-                        <label for="funcion" class="block text-sm font-medium text-gray-700 mb-1">Función g(x)</label>
-                        <input type="text" id="funcion" placeholder="Ej: cos(x)" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                    <div class="md:col-span-2">
+                        <label for="ecuacion" class="block text-sm font-medium text-gray-700 mb-1">Ecuación f(x) = 0 (o ingrese la forma despejada x = g(x))</label>
+                        <input type="text" id="ecuacion" placeholder="Ej: 2*x^2 - x - 5 = 0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 transition">
+                    </div>
+                    <div class="md:col-span-2">
+                         <label class="block text-sm font-medium text-gray-700 mb-2">Insertar Símbolo</label>
+                        <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                            <button onclick="insertarSimbolo('x')" class="symbol-button py-2 rounded-lg">x</button>
+                            <button onclick="insertarSimbolo('^')" class="symbol-button py-2 rounded-lg">^</button>
+                            <button onclick="insertarSimbolo('sqrt(x)')" class="symbol-button py-2 rounded-lg">√</button>
+                            <button onclick="insertarSimbolo('cbrt(x)')" class="symbol-button py-2 rounded-lg">3√</button>
+                            <button onclick="insertarSimbolo('sin()')" class="symbol-button py-2 rounded-lg">sin</button>
+                            <button onclick="insertarSimbolo('cos()')" class="symbol-button py-2 rounded-lg">cos</button>
+                            <button onclick="insertarSimbolo('tan()')" class="symbol-button py-2 rounded-lg">tan</button>
+                            <button onclick="insertarSimbolo('exp()')" class="symbol-button py-2 rounded-lg">e</button>
+                            <button onclick="insertarSimbolo('log()')" class="symbol-button py-2 rounded-lg">ln</button>
+                            <button onclick="insertarSimbolo('(')" class="symbol-button py-2 rounded-lg">(</button>
+                            <button onclick="insertarSimbolo(')')" class="symbol-button py-2 rounded-lg">)</button>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Cargar Ejemplos</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <button onclick="cargarEjemplo('x = sqrt((cos(x) + 5 - x)/2)', 1.5)" class="example-button w-full text-left p-3 rounded-lg"><p class="font-bold">Ejemplo 1 (Manual)</p><p class="text-xs font-mono">cos(x)+5-2x²-x=0</p></button>
+                             <button onclick="cargarEjemplo('x = exp(-x)', 0.5)" class="example-button w-full text-left p-3 rounded-lg"><p class="font-bold">Ejemplo 3 (Simple)</p><p class="text-xs font-mono">e⁻ˣ - x = 0</p></button>
+                        </div>
+                    </div>
+                     <div id="despejeFuncion" class="md:col-span-2 hidden bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg">
+                        <p class="font-semibold">Función despejada a utilizar (g(x)):</p>
+                        <code id="g_x_display" class="font-mono text-lg"></code>
                     </div>
                     <div>
                         <label for="x0" class="block text-sm font-medium text-gray-700 mb-1">Valor inicial (x₀)</label>
-                        <input type="number" id="x0" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                        <input type="number" id="x0" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 transition">
                     </div>
-                    <div>
+                    <div class="tol-group">
                         <label for="tolerancia" class="block text-sm font-medium text-gray-700 mb-1">Tolerancia (ε)</label>
-                        <input type="number" id="tolerancia" step="any" value="0.0001" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                        <div class="input-group">
+                            <input type="number" id="tolerancia" step="any" value="0.0001" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 transition">
+                            <select id="tipoError" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2">
+                                <option value="relativo_porcentual">Relativo Porcentual (%)</option>
+                                <option value="relativo_simple">Relativo</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label for="maxIteraciones" class="block text-sm font-medium text-gray-700 mb-1">N° Máximo de Iteraciones</label>
-                        <input type="number" id="maxIteraciones" step="1" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 input-field transition">
+                    <div class="bottom-group">
+                        <div>
+                            <label for="maxIter" class="block text-sm font-medium text-gray-700 mb-1">Máx. iteraciones</label>
+                            <input type="number" id="maxIter" value="100" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 transition">
+                        </div>
+                        <div>
+                            <label for="decimales" class="block text-sm font-medium text-gray-700 mb-1">Decimales a mostrar</label>
+                            <select id="decimales" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2">
+                                <option value="2">2 decimales</option>
+                                <option value="4" selected>4 decimales</option>
+                                <option value="6">6 decimales</option>
+                                <option value="8">8 decimales</option>
+                                <option value="9">9 decimales</option>
+                                <option value="10">10 decimales</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-
-                <div class="text-center">
+                <div class="text-center mt-6">
                     <button onclick="calcularPuntoFijo()" class="calc-button text-white font-bold py-3 px-8 rounded-lg hover:bg-opacity-90 focus:outline-none focus:ring-4 transition-transform transform hover:scale-105 shadow-md">
                         Calcular Punto Fijo
                     </button>
                 </div>
-
                 <div id="resultadosPuntoFijo" class="mt-8 result-box p-6 rounded-lg border border-gray-200 hidden"></div>
             </div>
         </div>
     </div>
 
     <script>
-        // --- SECCIÓN DE LÓGICA DE LA INTERFAZ (UI) ---
-
         const messageBox = document.getElementById('messageBox');
         const messageText = document.getElementById('messageText');
+        const despejeDiv = document.getElementById('despejeFuncion');
+        const g_x_display = document.getElementById('g_x_display');
 
         function showMessage(message) {
             messageText.textContent = message;
             messageBox.classList.remove('hidden');
         }
-        
         function hideMessage() {
             messageBox.classList.add('hidden');
         }
 
-        // --- SECCIÓN DE LÓGICA DE CÁLCULO DEL MÉTODO DE PUNTO FIJO ---
-
-        function calcularPuntoFijo() {
+        function cargarEjemplo(ecuacion, x0) {
+            document.getElementById('ecuacion').value = ecuacion;
+            document.getElementById('x0').value = x0;
             hideMessage();
             document.getElementById('resultadosPuntoFijo').classList.add('hidden');
+            despejeDiv.classList.add('hidden');
+        }
 
-            const funcionStr = document.getElementById("funcion").value;
-            const x0 = parseFloat(document.getElementById("x0").value);
-            const tolerancia = parseFloat(document.getElementById("tolerancia").value);
-            const maxIteraciones = parseInt(document.getElementById("maxIteraciones").value);
+        function insertarSimbolo(simbolo) {
+            const input = document.getElementById('ecuacion');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const text = input.value;
+            const cursorPosition = simbolo.includes('()') ? -1 : 0;
+            input.value = text.substring(0, start) + simbolo + text.substring(end);
+            input.focus();
+            input.selectionEnd = start + simbolo.length + cursorPosition;
+        }
 
-            // Validación de entradas
-            if (!funcionStr || isNaN(x0) || isNaN(tolerancia) || isNaN(maxIteraciones)) {
-                showMessage("Por favor, ingrese todos los parámetros correctamente.");
-                return;
-            }
-            if (tolerancia <= 0 || maxIteraciones <= 0) {
-                showMessage("La tolerancia y el número de iteraciones deben ser mayores que cero.");
-                return;
-            }
+        /**
+         * NUEVA LÓGICA INTELIGENTE
+         * Esta función busca un g(x) que cumpla con el criterio de convergencia |g'(x₀)| < 1.
+         */
+        function encontrarGxConvergente(ecuacionStr, x0) {
+            const trimmedEq = ecuacionStr.trim();
+            
+            // Caso 1: El usuario provee la ecuación ya despejada 'x = g(x)'
+            if (trimmedEq.toLowerCase().startsWith('x') && trimmedEq.includes('=')) {
+                const g_x_str = trimmedEq.substring(trimmedEq.indexOf('=') + 1).trim();
+                if (!g_x_str) throw new Error("La ecuación está mal formada. No hay nada después del '='.");
 
-            let g;
-            try {
-                g = math.compile(funcionStr);
-            } catch (e) {
-                showMessage("Error en la sintaxis de la función. Por favor, revise la expresión.");
-                return;
-            }
-
-            let resultadosHTML = `
-                <h3 class="text-xl font-bold mb-4 text-gray-700">Resultados</h3>
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr>
-                            <th class="py-2 px-4 border-b border-gray-300">k</th>
-                            <th class="py-2 px-4 border-b border-gray-300">xₖ</th>
-                            <th class="py-2 px-4 border-b border-gray-300">|xₖ - xₖ₋₁|</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-
-            let xAnterior = x0;
-            let iteracion = 0;
-            let error = Infinity;
-            let solucionEncontrada = false;
-
-            while (iteracion < maxIteraciones && error > tolerancia) {
                 try {
-                    const xActual = g.evaluate({ x: xAnterior });
-                    error = Math.abs(xActual - xAnterior);
+                    // Verificación de convergencia
+                    const g_prime_str = math.derivative(g_x_str, 'x').toString();
+                    const g_prime_val = math.compile(g_prime_str).evaluate({ x: x0 });
 
-                    resultadosHTML += `
-                        <tr class="${iteracion % 2 === 0 ? 'bg-gray-50' : ''}">
-                            <td class="py-2 px-4 border-b border-gray-200">${iteracion + 1}</td>
-                            <td class="py-2 px-4 border-b border-gray-200">${xActual.toFixed(8)}</td>
-                            <td class="py-2 px-4 border-b border-gray-200">${error.toFixed(8)}</td>
-                        </tr>
-                    `;
-
-                    xAnterior = xActual;
-                    iteracion++;
-
-                    if (error <= tolerancia) {
-                        solucionEncontrada = true;
+                    if (Math.abs(g_prime_val) >= 1) {
+                        throw new Error(`El despeje proporcionado no converge en el punto inicial (|g'(x₀)| = ${Math.abs(g_prime_val).toFixed(4)} ≥ 1). Intente con otra forma de despejar la ecuación.`);
                     }
+                    return g_x_str;
                 } catch (e) {
-                    showMessage("Error al evaluar la función. Puede que la función no esté definida para el valor actual de x.");
-                    return;
+                    throw new Error("No se pudo evaluar la derivada del despeje proporcionado. Verifique que la función sea válida.");
+                }
+            }
+
+            // Caso 2: Búsqueda automática del mejor despeje para f(x) = 0
+            // Primero, extraemos la expresión de la ecuación (eliminando el =0 si existe)
+            let expr = trimmedEq;
+            if (trimmedEq.includes('=')) {
+                const parts = trimmedEq.split('=');
+                if (parts.length > 1) {
+                    // Si hay un =0, tomamos la parte izquierda
+                    expr = parts[0].trim();
                 }
             }
             
-            resultadosHTML += `</tbody></table>`;
-            
-            const resultadosDiv = document.getElementById("resultadosPuntoFijo");
-            resultadosDiv.innerHTML = resultadosHTML;
-
-            if (solucionEncontrada) {
-                resultadosDiv.innerHTML += `
-                    <div class="mt-4 p-4 rounded-lg result-highlight">
-                        <p><strong>Solución aproximada encontrada:</strong> x ≈ ${xAnterior.toFixed(8)}</p>
-                        <p><strong>Iteraciones:</strong> ${iteracion}</p>
-                        <p><strong>Error final:</strong> ${error.toFixed(8)}</p>
-                    </div>
-                `;
-            } else {
-                resultadosDiv.innerHTML += `
-                    <div class="mt-4 p-4 rounded-lg bg-red-100 text-red-700">
-                        <p><strong>El método no convergió</strong> después de ${maxIteraciones} iteraciones. Intente con un valor inicial diferente o una función g(x) que satisfaga el criterio de convergencia.</p>
-                    </div>
-                `;
+            // Intentamos simplificar la expresión
+            try {
+                const simplifiedExpr = math.simplify(expr).toString();
+                expr = simplifiedExpr;
+            } catch (e) {
+                // Si no se puede simplificar, continuamos con la expresión original
+                console.warn("No se pudo simplificar la expresión:", e);
             }
+            
+            // Intentamos resolver para x
+            try {
+                // Intentamos diferentes formas de despejar x
+                const posiblesDespejes = [
+                    `(${expr} + x)`,  // x = f(x) + x
+                    `x - (${expr})`,  // x = x - f(x)
+                    `(${expr} + 2*x)/2`, // Combinación lineal
+                    `sqrt((${expr}))`, // Raíz cuadrada
+                    `exp(log((${expr})))` // Exponencial y logaritmo
+                ];
+                
+                let mejorDespeje = null;
+                let mejorDerivada = Infinity;
+                
+                for (const despeje of posiblesDespejes) {
+                    try {
+                        const g_prime_str = math.derivative(despeje, 'x').toString();
+                        const g_prime_val = math.compile(g_prime_str).evaluate({ x: x0 });
+                        const absDerivada = Math.abs(g_prime_val);
+                        
+                        if (absDerivada < 1 && absDerivada < mejorDerivada) {
+                            mejorDespeje = despeje;
+                            mejorDerivada = absDerivada;
+                        }
+                    } catch (e) {
+                        // Si no se puede evaluar la derivada, pasamos al siguiente despeje
+                        continue;
+                    }
+                }
+                
+                if (mejorDespeje) {
+                    return mejorDespeje;
+                }
+                
+                throw new Error("No se encontró un despeje que converja en x₀. Intente con otro valor inicial o despeje la ecuación manualmente.");
+                
+            } catch (e) {
+                throw new Error("No se pudo despejar 'x' automáticamente. Intente despejar manualmente e ingrese la forma 'x = g(x)'.");
+            }
+        }
 
-            resultadosDiv.classList.remove('hidden');
+        function validarEntradas() {
+            const ecuacionStr = document.getElementById("ecuacion").value;
+            const x0Input = document.getElementById("x0").value;
+            const toleranciaInput = document.getElementById("tolerancia").value;
+            const maxIterInput = document.getElementById("maxIter").value;
+            const tipoError = document.getElementById("tipoError").value;
+            
+            if (!ecuacionStr) throw new Error("Por favor, ingrese una ecuación.");
+            if (!x0Input) throw new Error("Por favor, ingrese un valor inicial.");
+            if (!toleranciaInput) throw new Error("Por favor, ingrese una tolerancia.");
+            if (!maxIterInput) throw new Error("Por favor, ingrese el máximo de iteraciones.");
+            
+            const x0 = parseFloat(x0Input);
+            const tolerancia = parseFloat(toleranciaInput);
+            const maxIter = parseInt(maxIterInput, 10);
+            
+            if (isNaN(x0)) throw new Error("El valor inicial debe ser un número válido.");
+            if (isNaN(tolerancia) || tolerancia <= 0) throw new Error("La tolerancia debe ser un número mayor que cero.");
+            if (isNaN(maxIter) || maxIter <= 0) throw new Error("El máximo de iteraciones debe ser un número mayor que cero.");
+            
+            return { ecuacionStr, x0, tolerancia, maxIter, tipoError };
+        }
+        
+        // Función para formatear números con la precisión seleccionada
+        function formatNumber(num) {
+            if (typeof num !== 'number' || !Number.isFinite(num)) return num.toString();
+            
+            const decimales = parseInt(document.getElementById("decimales").value, 10);
+            const absNum = Math.abs(num);
+            
+            if (absNum > 1e6 || (absNum < 1e-6 && absNum !== 0)) {
+                return num.toExponential(decimales);
+            }
+            
+            // Redondear al número de decimales seleccionado
+            const factor = Math.pow(10, decimales);
+            const rounded = Math.round(num * factor) / factor;
+            
+            return rounded.toFixed(decimales);
+        }
+        
+        function filaHTML(i, xi, gxi, error, tipoError) {
+            let errorDisplay = "";
+            if (error !== null) {
+                errorDisplay = formatNumber(error);
+                if (tipoError === "relativo_porcentual") errorDisplay += " %";
+            }
+            return `<tr class="${i % 2 === 0 ? 'bg-gray-50' : ''}">
+              <td class="py-2 px-4 border-b border-gray-200">${i}</td>
+              <td class="py-2 px-4 border-b border-gray-200">${formatNumber(xi)}</td>
+              <td class="py-2 px-4 border-b border-gray-200">${formatNumber(gxi)}</td>
+              <td class="py-2 px-4 border-b border-gray-200">${errorDisplay}</td></tr>`;
+        }
+        
+        function calcularError(xNuevo, xViejo, tipoError) {
+            if (xNuevo === 0 && (tipoError === "relativo_simple" || tipoError === "relativo_porcentual")) return Infinity;
+            switch (tipoError) {
+                case "relativo_simple": return Math.abs((xNuevo - xViejo) / xNuevo);
+                case "relativo_porcentual": return Math.abs((xNuevo - xViejo) / xNuevo) * 100;
+                default: return Math.abs((xNuevo - xViejo) / xNuevo) * 100;
+            }
+        }
+
+        function iterarPuntoFijo(g, x0, tolerancia, tipoError, maxIteraciones) {
+            let resultados = [];
+            let xi = x0;
+            for (let i = 0; i <= maxIteraciones; i++) {
+                let gxi;
+                try {
+                    gxi = g.evaluate({ x: xi });
+                } catch (e) {
+                    throw new Error("Error al evaluar la función. Verifique que la expresión sea válida.");
+                }
+                
+                if (!isFinite(gxi)) throw new Error("La iteración produjo un valor no finito (divergencia).");
+                let error = (i > 0) ? calcularError(xi, resultados[i - 1].xi, tipoError) : null;
+                resultados.push({ i, xi, gxi, error });
+                if (error !== null && error <= tolerancia) {
+                    return { resultados, convergio: true, xFinal: xi, iteraciones: i, errorFinal: error };
+                }
+                xi = gxi;
+            }
+            return { resultados, convergio: false, maxIteraciones };
+        }
+
+        function calcularPuntoFijo() {
+            hideMessage();
+            const resultadosDiv = document.getElementById("resultadosPuntoFijo");
+            resultadosDiv.classList.add('hidden');
+            despejeDiv.classList.add('hidden');
+            
+            try {
+                const { ecuacionStr, x0, tolerancia, maxIter, tipoError } = validarEntradas();
+                
+                // 1. Encontrar un g(x) que sea convergente
+                const g_x_str = encontrarGxConvergente(ecuacionStr, x0);
+                
+                // Mostrar el g(x) que se va a utilizar
+                despejeDiv.classList.remove('hidden');
+                g_x_display.textContent = `x = ${g_x_str}`;
+
+                // 2. Compilar y ejecutar las iteraciones
+                const g = math.compile(g_x_str);
+                const { resultados, convergio, xFinal, iteraciones, errorFinal, maxIteraciones } = iterarPuntoFijo(g, x0, tolerancia, tipoError, maxIter);
+                
+                // 3. Mostrar resultados
+                let resultadosHTML = `<h3 class="text-xl font-bold mb-4 text-gray-700">Resultados</h3><div class="table-container"><table class="w-full text-left border-collapse"><thead><tr><th class="py-2 px-4 border-b border-gray-300">i</th><th class="py-2 px-4 border-b border-gray-300">xᵢ</th><th class="py-2 px-4 border-b border-gray-300">g(xᵢ)</th><th class="py-2 px-4 border-b border-gray-300">Error</th></tr></thead><tbody>`;
+                resultados.forEach(r => { resultadosHTML += filaHTML(r.i, r.xi, r.gxi, r.error, tipoError); });
+                resultadosHTML += `</tbody></table></div>`;
+                
+                if (convergio) {
+                    resultadosHTML += `<div class="mt-4 p-4 rounded-lg result-highlight">
+                        <p><strong>✅ Solución aproximada encontrada:</strong> x ≈ ${formatNumber(xFinal)}</p>
+                        <p><strong>Iteraciones:</strong> ${iteraciones}</p>
+                        <p><strong>Error final:</strong> ${formatNumber(errorFinal)} ${tipoError === "relativo_porcentual" ? "%" : ""}</p>
+                    </div>`;
+                } else {
+                    resultadosHTML += `<div class="mt-4 p-4 rounded-lg bg-red-100 text-red-700"><p><strong>❌ El método no convergió</strong> después de ${maxIteraciones} iteraciones.</p></div>`;
+                }
+                resultadosDiv.innerHTML = resultadosHTML;
+                resultadosDiv.classList.remove('hidden');
+            } catch (e) {
+                showMessage(e.message);
+            }
         }
     </script>
 </body>
